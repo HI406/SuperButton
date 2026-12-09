@@ -1,0 +1,9 @@
+# 只发布管理端代码与协议文档。
+# 逆向、测试、抓包、GATT 枚举脚本及中间产物一律不纳入开源仓库。
+/*
+!/.gitignore
+!/LICENSE
+!/AGENTS.md
+!/PROTOCOL.md
+!/web/
+!/web/**

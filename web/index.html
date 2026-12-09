@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e1e1e">
+  <meta name="description" content="SuperButton 8 档蓝牙旋钮按钮配置管理端：读取、编辑、写入 8 档宏按键，支持 PWA。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'">
+  <title>SuperButton 按键映射</title>
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SuperButton">
+  <script src="theme-init.js?v=8"></script>
+  <link rel="stylesheet" href="styles.css?v=8">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="title-wrap">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32">
+            <rect x="3" y="13" width="26" height="16" rx="4" fill="#fdc319"/>
+            <rect x="3" y="22" width="26" height="7" rx="3" fill="#222323"/>
+            <ellipse cx="16" cy="13" rx="10" ry="6" fill="#f04b4b"/>
+            <rect x="11" y="13" width="10" height="6" rx="2" fill="#141414"/>
+            <circle cx="16" cy="25" r="3.2" fill="#2b2b2b" stroke="#999999" stroke-width="0.8"/>
+            <line x1="13" y1="25" x2="16" y2="25" stroke="#ffffff" stroke-width="0.8"/>
+          </svg>
+        </span>
+        <div class="title-text">
+          <h1>SuperButton 按键映射</h1>
+          <p class="subtitle">8 档旋钮 · 每档一组宏按键；配置直接写入按钮，按键由系统 HID 原生处理。</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="theme-switch" id="themeSwitch" role="group" aria-label="主题模式">
+          <button class="theme-btn" type="button" data-theme-mode="system" aria-label="跟随系统" title="跟随系统" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="3.5" width="19" height="13" rx="2"/>
+              <path d="M8.5 20.5h7M12 16.5v4"/>
+            </svg>
+          </button>
+          <button class="theme-btn" type="button" data-theme-mode="light" aria-label="浅色" title="浅色" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.2"/>
+              <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
+            </svg>
+          </button>
+          <button class="theme-btn" type="button" data-theme-mode="dark" aria-label="深色" title="深色" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.3 14.4A8.5 8.5 0 0 1 9.6 3.7 8.5 8.5 0 1 0 20.3 14.4Z"/>
+            </svg>
+          </button>
+        </div>
+        <button class="btn btn-quiet" id="installBtn" type="button" hidden>安装应用</button>
+        <button class="faq-link" id="helpBtn" type="button">使用说明 (FAQ) <span aria-hidden="true">↗</span></button>
+      </div>
+    </header>
+
+    <div class="banner" id="unsupportedBanner" hidden></div>
+
+    <section class="device-bar" aria-label="设备连接与状态">
+      <div class="device-meta">
+        <div class="device-title">
+          <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+          <strong id="deviceName">未连接设备</strong>
+          <span class="pill" id="sourcePill">示例数据</span>
+          <span class="pill pill-battery" id="batteryPill" hidden>电量 --</span>
+        </div>
+        <div class="device-hint">
+          <span id="deviceHint">当前展示示例配置；连接按钮后可读取真实 8 档。</span>
+          <button class="link-inline" id="scanAllBtn" type="button">找不到设备？</button>
+          <button class="link-inline" id="diagBtn" type="button">旋钮诊断</button>
+        </div>
+      </div>
+      <div class="device-actions">
+        <button class="btn" id="connectBtn" type="button">连接设备</button>
+        <button class="btn" id="readBtn" type="button" disabled>读取配置</button>
+        <button class="btn primary" id="writeBtn" type="button" disabled>写入设备</button>
+        <button class="btn" id="backupBtn" type="button">备份 / 恢复</button>
+      </div>
+      <div class="progress-track" id="progressTrack" hidden>
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </section>
+
+    <main class="mapper">
+      <div class="slot-column" id="slotsLeft" aria-label="档位 1 至 4"></div>
+
+      <section class="device-stage" aria-label="SuperButton 正面视图与档位刻度">
+        <div class="device-figure" id="deviceFigure">
+          <img class="device-photo" id="devicePhoto"
+               src="assets/superbutton-front.webp"
+               srcset="assets/superbutton-front-360.webp 360w, assets/superbutton-front.webp 720w"
+               sizes="(max-width: 640px) 300px, 400px"
+               alt="SuperButton 正面视图：黄色上盖、黑色底座、红色急停按钮与八档旋钮"
+               draggable="false">
+          <!-- 数字刻度叠加在实物照片的旋钮上方，1 在左、顺时针到右，与旋钮指针起点一致 -->
+          <div class="knob-dial" id="knobDial" aria-label="旋钮档位刻度">
+            <svg class="dial-arc" viewBox="0 0 100 100" aria-hidden="true">
+              <path d="M 0 50 A 50 50 0 0 1 100 50" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="0.5" stroke-dasharray="1.2 2.4"/>
+              <g stroke="rgba(255,255,255,.36)" stroke-width="0.5">
+                <line x1="6" y1="50" x2="11" y2="50"/>
+                <line x1="10.36" y1="30.91" x2="4.95" y2="28.3"/>
+                <line x1="22.57" y1="15.6" x2="18.83" y2="10.91"/>
+                <line x1="40.21" y1="7.1" x2="38.87" y2="1.25"/>
+                <line x1="59.79" y1="7.1" x2="61.13" y2="1.25"/>
+                <line x1="77.43" y1="15.6" x2="81.17" y2="10.91"/>
+                <line x1="89.64" y1="30.91" x2="95.05" y2="28.3"/>
+                <line x1="94" y1="50" x2="89" y2="50"/>
+              </g>
+            </svg>
+            <!-- UI 重绘的白色指针：右端固定在旋钮圆心，随档位旋转 -->
+            <div class="knob-pointer" id="knobPointer" aria-hidden="true"><span></span></div>
+            <button class="dial-num pos-1" data-slot="0" type="button" aria-label="选择档位 1" aria-pressed="true">1</button>
+            <button class="dial-num pos-2" data-slot="1" type="button" aria-label="选择档位 2" aria-pressed="false">2</button>
+            <button class="dial-num pos-3" data-slot="2" type="button" aria-label="选择档位 3" aria-pressed="false">3</button>
+            <button class="dial-num pos-4" data-slot="3" type="button" aria-label="选择档位 4" aria-pressed="false">4</button>
+            <button class="dial-num pos-5" data-slot="4" type="button" aria-label="选择档位 5" aria-pressed="false">5</button>
+            <button class="dial-num pos-6" data-slot="5" type="button" aria-label="选择档位 6" aria-pressed="false">6</button>
+            <button class="dial-num pos-7" data-slot="6" type="button" aria-label="选择档位 7" aria-pressed="false">7</button>
+            <button class="dial-num pos-8" data-slot="7" type="button" aria-label="选择档位 8" aria-pressed="false">8</button>
+          </div>
+        </div>
+        <p class="stage-caption">正面视图 · 8 档旋钮</p>
+      </section>
+
+      <div class="slot-column" id="slotsRight" aria-label="档位 5 至 8"></div>
+    </main>
+
+    <section class="editor" aria-labelledby="editorSlotTitle">
+      <div class="editor-head">
+        <div class="editor-title">
+          <h2 id="editorSlotTitle">档位 1</h2>
+          <span class="pill pill-accent" id="editorModePill">宏序列</span>
+          <span class="editor-count" id="editorCount">0 / 6 键</span>
+        </div>
+        <div class="editor-actions">
+          <button class="btn" id="restoreSlotBtn" type="button" disabled>恢复此档</button>
+          <button class="btn" id="clearSlotBtn" type="button" disabled>清空</button>
+          <button class="btn primary" id="writeBtn2" type="button" disabled>写入全部</button>
+        </div>
+      </div>
+
+      <div class="macro-strip" id="macroStrip" aria-live="polite"></div>
+
+      <div class="combo-bar" id="comboBar" hidden>
+        <span class="combo-title">组合键模式</span>
+        <div class="combo-mods" id="comboMods"></div>
+        <span class="combo-plus" aria-hidden="true">+</span>
+        <span class="combo-wait">请选择主键</span>
+        <button class="link-btn" id="cancelComboBtn" type="button">取消</button>
+      </div>
+
+      <div class="tabs" id="tabs" role="tablist" aria-label="按键分类"></div>
+      <div class="key-grid" id="keyGrid" role="tabpanel"></div>
+      <p class="editor-foot">每档最多 6 个键；组合键（如 Ctrl+S）算 1 个键。修改只存在本页，点击「写入设备」才会保存到按钮。</p>
+    </section>
+
+    <footer class="app-foot">
+      <span>配置仅保存在本机浏览器与按钮中，不经过任何服务器。</span>
+      <span>Web Bluetooth 需 Chrome / Edge（桌面或安卓）。</span>
+    </footer>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <dialog class="dialog" id="helpDialog">
+    <div class="dialog-panel">
+      <div class="dialog-head">
+        <h2>使用说明</h2>
+        <button class="icon-btn" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <div class="dialog-body">
+        <h3>连接与读写</h3>
+        <ul>
+          <li>使用 Chrome / Edge 打开本页（桌面或安卓），点击「连接设备」，在浏览器弹窗中选择 <strong>SuperButton</strong>。</li>
+          <li>该按钮只在按键后的几秒内广播。首次连接请先点「连接设备」打开扫描窗口，然后按一下按钮；SuperButton 出现后立即选择。</li>
+          <li>连接过一次后，即使设备自动断开，也可以先按一下按钮，再点「重新连接」；页面会复用已授权设备，自动等待广播并重连，不再弹选择器。</li>
+          <li>如果弹窗显示「找不到任何兼容设备」，请确认按钮已开机，并在此之前从 Windows 蓝牙设置中删除或断开 SuperButton；它被系统 HID 占用时不会广播。也可以点「找不到设备？」使用全量扫描。</li>
+          <li>连接成功后会自动读取 8 档配置；也可以随时点击「读取配置」重新拉取。</li>
+          <li>写入前会优先保存最近一次读取作为备份（没有则先读取一次）；写入后若连接仍在会自动回读校验，若设备先断开则标记「待校验」，下次读取确认。</li>
+        </ul>
+        <h3>按键链路的边界</h3>
+        <ul>
+          <li>按钮本身是标准 BLE HID 键盘，按键由 Windows / 安卓系统原生处理，本页不参与按键转发。</li>
+          <li>配置连接与系统 HID 连接可能互斥：如果浏览器连接失败，请断开系统蓝牙中已连接的 SuperButton 后重试；配置完成后重新连接系统即可恢复按键。</li>
+        </ul>
+        <h3>旋钮同步诊断</h3>
+        <ul>
+          <li>连接设备后，点设备栏中的「旋钮诊断」，可以只读检测固件是否通过 FFE1 暴露物理旋钮的档位。</li>
+          <li>诊断只读取和订阅 FFE1，不会写入任何配置；检测结果可用于判断界面旋钮能否跟随物理旋钮。</li>
+        </ul>
+        <h3>档位与组合键</h3>
+        <ul>
+          <li>8 个旋钮档位各保存一组宏，每档最多 6 个键。</li>
+          <li>点击任意按键会按顺序追加；需要组合键时先点「组合键」分类里的修饰键，再选主键（例如 Ctrl + S）。</li>
+          <li>媒体键与鼠标键不能用于组合键。</li>
+        </ul>
+        <h3>安装到安卓</h3>
+        <ul>
+          <li>页面通过 HTTPS 打开后，Chrome 菜单中会出现「安装应用 / 添加到主屏幕」；安装后可像 App 一样全屏使用。</li>
+          <li>iOS Safari 不支持 Web Bluetooth，只能浏览与编辑，无法连接设备。</li>
+        </ul>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn primary" type="button" data-close>知道了</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="backupDialog">
+    <div class="dialog-panel">
+      <div class="dialog-head">
+        <h2>备份与恢复</h2>
+        <button class="icon-btn" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <div class="dialog-body">
+        <p>每次写入前会自动读取并备份按钮当前配置，保存在本机浏览器（最多 10 份）；也可以导出文件长期保存。</p>
+        <div class="dialog-actions">
+          <button class="btn" id="exportBtn" type="button">导出当前配置</button>
+          <button class="btn" id="importBtn" type="button">导入配置文件</button>
+        </div>
+        <h3 class="section-title">最近备份</h3>
+        <ul class="backup-list" id="backupList"></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="diagDialog">
+    <div class="dialog-panel">
+      <div class="dialog-head">
+        <h2>旋钮只读诊断</h2>
+        <button class="icon-btn" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <div class="dialog-body">
+        <p>本面板只读取 FFE1 的当前值并尝试订阅通知，<strong>不会写入任何配置</strong>，不会改变按钮里的 8 档设置。</p>
+        <ul>
+          <li>点击「开始监听」，然后依次把旋钮拧到 1~8 档，每档停留约 2 秒。</li>
+          <li>如果 8 个档位的读数完全相同，说明固件没有通过 FFE1 暴露旋钮位置，物理旋钮同步暂不可行。</li>
+          <li>如果读数随档位变化，请导出记录，用于实现「物理旋钮 → 界面旋钮」同步。</li>
+          <li>诊断最多运行 2 分钟；关闭面板或断开设备会自动停止。</li>
+        </ul>
+        <div class="dialog-actions">
+          <button class="btn primary" id="diagStartBtn" type="button">开始监听</button>
+          <button class="btn" id="diagStopBtn" type="button" disabled>停止</button>
+          <button class="btn" id="diagExportBtn" type="button" disabled>导出记录</button>
+        </div>
+        <p class="diag-status" id="diagStatus">未连接设备。</p>
+        <ol class="diag-log" id="diagLog" aria-live="polite"></ol>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="writeDialog">
+    <div class="dialog-panel">
+      <div class="dialog-head">
+        <h2>写入 8 档配置？</h2>
+        <button class="icon-btn" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <div class="dialog-body">
+        <p>页面会优先使用最近一次读取作为写入前备份（没有则先读取一次）。点击「开始写入」后如果设备已断开，请按一下按钮，页面会自动等待广播并重连，然后在窗口内写入。写入期间按钮可能短暂无法发送按键。</p>
+        <div class="write-summary" id="writeSummary"></div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn" type="button" data-close>取消</button>
+        <button class="btn primary" id="confirmWriteBtn" type="button">开始写入</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="confirmDialog">
+    <div class="dialog-panel">
+      <div class="dialog-head">
+        <h2 id="confirmTitle">确认</h2>
+        <button class="icon-btn" type="button" data-confirm-cancel aria-label="关闭">×</button>
+      </div>
+      <div class="dialog-body">
+        <p id="confirmMessage"></p>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn" id="confirmCancelBtn" type="button">取消</button>
+        <button class="btn" id="confirmOkBtn" type="button">确定</button>
+      </div>
+    </div>
+  </dialog>
+
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+  <script src="protocol.js?v=8"></script>
+  <script src="app.js?v=8"></script>
+</body>
+</html>
+
