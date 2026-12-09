@@ -15,7 +15,7 @@
   - `web/` 下的纯前端管理端已完成：读取 / 编辑 / 写入 / 备份恢复 / 导入导出 / 响应式 / PWA / 三态主题。
   - 真机读取已验证：8 档配置与电量可读，编解码往返一致；写入流程已实现，最终写入验收按 §9 执行。
   - 物理旋钮 → 界面旋钮同步：**已调查并放弃**。只读诊断未发现 FFE1 随旋钮档位变化（见 §2、§7），不再投入开发。
-  - 当前由本地静态服务提供页面，HTTPS 域名（部署时自备，反代到该服务）；Web Bluetooth 必须在 HTTPS 或 localhost 下使用。
+  - 当前通过 Cloudflare Pages 从 GitHub 自动部署，测试站点 `https://superbutton.surl.vip`；本地静态服务已停用。Web Bluetooth 必须在 HTTPS 或 localhost 下使用。
 
 ## 2. 设备事实（均已实测）
 
@@ -53,7 +53,7 @@
 - `web/theme-init.js` —— 首帧前读取主题偏好并写入 `html[data-theme]`，避免深浅色闪烁。
 - `web/sw.js` —— Service Worker：应用外壳预缓存、离线打开；`CACHE_NAME` 与 `APP_SHELL` 版本必须与 index 的查询串一致。
 - `web/manifest.webmanifest`、`web/assets/` —— PWA 清单、图标、按钮正面图（720 / 360 WebP）。
-- 本地服务：`0.0.0.0:8765`；HTTPS 域名由部署者自备并反代到该服务（公开版已脱敏）。
+- 部署：Cloudflare Pages 项目 `superbutton`（`https://superbutton-dsn.pages.dev`），连接 GitHub `HI406/SuperButton`，生产分支 `main`，构建命令留空、输出目录 `web`，自定义域名 `https://superbutton.surl.vip`；推送 `main` 自动部署。
 
 ### 4.2 协议参考与逆向资产
 
@@ -73,7 +73,7 @@
   - AsTask 泛型取法：`([System.WindowsRuntimeSystemExtensions].GetMethods() | ? { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*' -and $_.GetParameters()[0].ParameterType.Name -notlike '*WithProgress*' })[0]`；
   - **inline `-Command` 里的 `$` 会被外层吃掉** → 一律写成 `.ps1` 文件再 `-File` 执行。
 - **不要用 `Get-PnpDevice`**：非管理员报「拒绝访问 HRESULT 0x80041003」。
-- **Web Bluetooth 运行前提**：必须 HTTPS 或 localhost，且由用户手势触发 `requestDevice()`。安卓手机访问局域网 `http://192.168.x.x:8765` **不能**调用蓝牙，手机测试必须走 HTTPS 域名（由部署者自备）。
+- **Web Bluetooth 运行前提**：必须 HTTPS 或 localhost，且由用户手势触发 `requestDevice()`。安卓手机访问局域网 `http://192.168.x.x:8765` **不能**调用蓝牙，手机测试必须走 HTTPS 域名（当前为 `https://superbutton.surl.vip`）。
 - **静态文件与 Service Worker 版本**：修改 `web/` 下任何被缓存的文件后，必须同时：
   1. 把 `index.html` 中对应的 `styles.css?v=N`、`app.js?v=N`、`protocol.js?v=N`、`theme-init.js?v=N` 升到新版本号；
   2. 把 `sw.js` 的 `CACHE_NAME` 与 `APP_SHELL` 中的版本号一起升级。
@@ -105,8 +105,8 @@
   - 三态主题：跟随系统 / 浅色 / 深色，持久化并同步地址栏颜色。
   - 只读旋钮诊断：设备栏「旋钮诊断」，FFE1 通知 + 700ms 轮询，记录变化，可导出 JSON；已确认旋钮位置不暴露，功能保留用于未来排查。
 - **部署形态**：
-  - 当前（2026-12-09）：本地静态服务 `0.0.0.0:8765` + HTTPS 域名（部署者自备并反代）；页面从域名加载，设备通信走本机无线电。
-  - 可选长期方案：Cloudflare Workers 托管静态资产（免备案免运维，建议加 Basic Auth 防公网访客乱连按钮），同一份 `web/` 静态文件在 NAS 局域网留副本兜底；阿里云 ESA 可作国内备选（绑定自定义域名需 ICP 备案）。
+  - 当前（2026-12-09）：Cloudflare Pages 项目 `superbutton`，连接 GitHub 仓库 `HI406/SuperButton` 的生产分支 `main`，构建命令留空、构建输出目录 `web`；自定义域名 `https://superbutton.surl.vip`（SSL 已启用）。推送 `main` 后自动构建部署。本地静态服务已停止，仅在本地开发时临时启动。
+  - 备选：Cloudflare Workers 托管静态资产（建议加 Basic Auth 防公网访客乱连按钮），同一份 `web/` 静态文件在 NAS 局域网留副本兜底；阿里云 ESA 可作国内备选（绑定自定义域名需 ICP 备案）。
   - 备选技术栈：C#/WinRT 桌面小工具、Python bleak（需先解决依赖安装）。
 - **写入安全策略**：任何写操作前必须先完整读出并保存当前流到文件；首次写入测试建议只改一个档位；每次写入前后打印原始 hex，便于回滚与归档。
 - **物理旋钮同步结论**：FFE1 在旋钮旋转时读数不变，Notify 也没有档位事件；因此不实现物理旋钮 → UI 联动，也不要为此修改固件。界面指针仅跟随用户在页面中选择的档位。

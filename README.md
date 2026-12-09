@@ -58,7 +58,15 @@ python -m http.server 8765 --directory web --bind 0.0.0.0
 
 ## 部署
 
-当前通过 Cloudflare Pages 从 GitHub 仓库自动部署：生产分支 `main`，构建命令留空，构建输出目录为 `web`。推送到 `main` 后会自动发布；自定义域名为测试站点 <https://superbutton.surl.vip>。
+当前通过 Cloudflare Pages 从本仓库自动部署：
+
+- 项目：`superbutton`（预览地址 `https://superbutton-dsn.pages.dev`）
+- 生产分支：`main`
+- 构建命令：留空
+- 构建输出目录：`web`
+- 自定义域名：<https://superbutton.surl.vip>
+
+推送到 `main` 后 Cloudflare 会自动构建并发布。如果之前访问过旧版本页面，浏览器可能仍保留旧 Service Worker；刷新一次等待其更新，再刷新一次即可。若域名曾指向旧服务，还需确认本地 DNS 没有缓存旧记录。
 
 ## 已知限制
 
