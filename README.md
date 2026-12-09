@@ -1,12 +1,30 @@
 # SuperButton 管理端
 
-SuperButton 8 档蓝牙旋钮按钮的 Web 管理端。通过 Web Bluetooth 直接连接设备的配置服务，读取、编辑并写入 8 个档位的宏按键；按键本身仍由系统原生 BLE HID 处理，本项目管理端不参与按键转发，也不需要安装任何常驻程序。
+SuperButton 8 档蓝牙旋钮按钮的**非官方 Web 管理端**。本项目根据设备暴露的蓝牙协议、GATT 读写数据和相关行为分析进行逆向工程复刻；通过 Web Bluetooth 直接连接设备的配置服务，读取、编辑并写入 8 个档位的宏按键。按键本身仍由系统原生 BLE HID 处理，本项目管理端不参与按键转发，也不需要安装任何常驻程序。
 
 ## 在线预览
 
 **测试站点：<https://superbutton.surl.vip>**
 
 使用 Chrome / Edge（桌面或安卓）打开。Web Bluetooth 要求 HTTPS 安全上下文；iOS Safari 不支持 Web Bluetooth，只能浏览页面。
+
+## 界面预览
+
+| 桌面 · 深色 | 桌面 · 浅色 |
+| --- | --- |
+| ![桌面深色主题](docs/preview-desktop-dark.webp) | ![桌面浅色主题](docs/preview-desktop-light.webp) |
+
+![移动端浅色主题](docs/preview-mobile-light.webp)
+
+## 项目背景与逆向工程说明
+
+本项目是一个**非官方、个人学习与自有设备管理用途的逆向工程复刻项目**，不是设备厂商或原作者发布的产品。
+
+- 分析依据：SuperButton 设备暴露的蓝牙服务、GATT 读写数据、配置流行为以及原小程序逻辑；协议整理见 [PROTOCOL.md](./PROTOCOL.md)。
+- 如果你希望使用原作者的原版管理端，请在微信中搜索 **SuperButtonS**。
+- 原作者 B 站视频：<https://www.bilibili.com/video/BV1uW41157DV/>
+- 本项目不修改设备固件，不参与按键转发，也不会向任何服务器上传配置。
+- 本项目与原作者的微信小程序、设备厂商无隶属或授权关系，仅用于学习研究与自有设备管理。如原作者认为本项目有不妥之处，请联系处理。
 
 ## 功能
 
@@ -40,6 +58,7 @@ SuperButton 8 档蓝牙旋钮按钮的 Web 管理端。通过 Web Bluetooth 直�
 - `web/` —— 可直接托管的静态站点（HTML / CSS / JS / PWA 资源）。
 - `web/protocol.js` —— 配置流编解码与 Web Bluetooth 读写封装。
 - `web/app.js` —— 页面交互、档位编辑、备份、主题与旋钮诊断。
+- `docs/` —— README 使用的界面预览图。
 - `AGENTS.md` —— 开发与维护说明、设备事实、环境注意事项。
 - `PROTOCOL.md` —— 从原小程序逆出的配置协议说明。
 
