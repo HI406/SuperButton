@@ -74,6 +74,7 @@
   - **inline `-Command` 里的 `$` 会被外层吃掉** → 一律写成 `.ps1` 文件再 `-File` 执行。
 - **不要用 `Get-PnpDevice`**：非管理员报「拒绝访问 HRESULT 0x80041003」。
 - **Web Bluetooth 运行前提**：必须 HTTPS 或 localhost，且由用户手势触发 `requestDevice()`。安卓手机访问局域网 `http://192.168.x.x:8765` **不能**调用蓝牙，手机测试必须走 HTTPS 域名（当前为 `https://superbutton.surl.vip`）。
+- **DNS 与旧 Service Worker**：测试域名曾指向局域网反代时，本机 DNS 可能仍缓存或重写为内网 IP；Cloudflare Pages 上线后如本机仍解析到内网地址，浏览器会继续命中旧 Service Worker。需清理本地 DNS 重写/缓存或改用公共 DNS，并刷新页面两次。
 - **静态文件与 Service Worker 版本**：修改 `web/` 下任何被缓存的文件后，必须同时：
   1. 把 `index.html` 中对应的 `styles.css?v=N`、`app.js?v=N`、`protocol.js?v=N`、`theme-init.js?v=N` 升到新版本号；
   2. 把 `sw.js` 的 `CACHE_NAME` 与 `APP_SHELL` 中的版本号一起升级。
